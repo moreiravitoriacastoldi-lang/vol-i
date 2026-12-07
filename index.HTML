@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Placar Oficial de Vôlei</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --team-a: #2563eb;
+        --team-b: #dc2626;
+        --accent: #f59e0b;
+        --success: #16a34a;
+        --border: #334155;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 16px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1000px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      /* Cabeçalho */
+      .header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 20px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .match-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+
+      .badge {
+        background: var(--accent);
+        color: #000;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .badge.match-point {
+        background: #ef4444;
+        color: #fff;
+        animation: pulse 1s infinite;
+      }
+
+      .badge.set-point {
+        background: #f59e0b;
+        color: #000;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.6;
+        }
+      }
+
+      .top-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      select,
+      button {
+        background: #334155;
+        color: var(--text);
+        border: none;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.15s;
+        font-size: 0.9rem;
+      }
+
+      button:hover {
+        filter: brightness(1.15);
+      }
+
+      button:active {
+        transform: scale(0.97);
+      }
+
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .btn-reset {
+        background: #991b1b;
+      }
+
+      /* Banner de Aviso */
+      .banner {
+        background: #1e3a8a;
+        border: 1px solid #3b82f6;
+        padding: 12px 16px;
+        border-radius: 10px;
+        text-align: center;
+        font-weight: 600;
+        display: none;
+      }
+
+      /* Área Principal do Placar */
+      .scoreboard {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      .team-card {
+        background: var(--card);
+        border: 2px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        position: relative;
+        transition: border-color 0.2s;
+      }
+
+      .team-card.serving {
+        border-color: var(--accent);
+        box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+      }
+
+      .team-header {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .team-name {
+        background: transparent;
+        border: none;
+        border-bottom: 1px dashed var(--muted);
+        color: var(--text);
+        font-size: 1.4rem;
+        font-weight: 800;
+        text-align: center;
+        width: 100%;
+        padding: 4px;
+      }
+
+      .team-name:focus {
+        outline: none;
+        border-bottom-color: var(--accent);
+      }
+
+      .serve-indicator {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--accent);
+        height: 24px;
+      }
+
+      .score-display {
+        width: 100%;
+        aspect-ratio: 1.3 / 1;
+        max-height: 220px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(4.5rem, 10vw, 7rem);
+        font-weight: 900;
+        cursor: pointer;
+        user-select: none;
+        box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.25);
+      }
+
+      .team-a .score-display {
+        background: var(--team-a);
+      }
+
+      .team-b .score-display {
+        background: var(--team-b);
+      }
+
+      .score-actions {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+      }
+
+      .score-actions button {
+        flex: 1;
+        padding: 12px;
+        font-size: 1.1rem;
+      }
+
+      .btn-plus {
+        background: var(--success);
+      }
+
+      .btn-minus {
+        background: #475569;
+      }
+
+      /* Controles de Regras (Tempos e Substituições) */
+      .rules-box {
+        width: 100%;
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 10px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 0.9rem;
+      }
+
+      .rule-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .dots {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--success);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .dot.used {
+        background: #334155;
+      }
+
+      /* Coluna Central (Sets) */
+      .center-panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        min-width: 130px;
+      }
+
+      .sets-box {
+        text-align: center;
+      }
+
+      .sets-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        color: var(--muted);
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+      }
+
+      .sets-score {
+        font-size: 2.5rem;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .sets-x {
+        color: var(--muted);
+        font-size: 1.5rem;
+      }
+
+      .tiebreak-info {
+        text-align: center;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      /* Histórico de Sets */
+      .history-panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 20px;
+      }
+
+      .history-title {
+        font-size: 0.9rem;
+        color: var(--muted);
+        margin-bottom: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .sets-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: center;
+      }
+
+      .sets-table th,
+      .sets-table td {
+        padding: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .sets-table th {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .sets-table td:first-child {
+        text-align: left;
+        font-weight: 700;
+      }
+
+      /* Responsivo para celular */
+      @media (max-width: 768px) {
+        .scoreboard {
+          grid-template-columns: 1fr;
+        }
+
+        .center-panel {
+          flex-direction: row;
+          justify-content: space-around;
+        }
+      }
+    </style>
+
+    <div class="container">
+      <!-- Cabeçalho -->
+      <div class="header">
+        <div class="match-info">
+          <span id="set-indicator" class="badge">1º SET (25 PTS)</span>
+          <span id="alert-badge" class="badge" style="display: none"></span>
+        </div>
+        <div class="top-controls">
+          <select id="match-format" onchange="changeFormat()">
+            <option value="5">Melhor de 5 Sets</option>
+            <option value="3">Melhor de 3 Sets</option>
+          </select>
+          <button onclick="swapSides()">⇄ Inverter Lados</button>
+          <button class="btn-reset" onclick="resetMatch()">
+            ⟲ Nova Partida
+          </button>
+        </div>
+      </div>
+
+      <!-- Banner de aviso -->
+      <div id="rule-banner" class="banner"></div>
+
+      <!-- Placar Principal -->
+      <div class="scoreboard" id="scoreboard">
+        <!-- Time Esquerda -->
+        <div class="team-card team-a" id="card-left">
+          <div class="team-header">
+            <input
+              type="text"
+              class="team-name"
+              id="name-left"
+              value="TIME A"
+              onchange="updateName('left', this.value)"
+            />
+          </div>
+          <div class="serve-indicator" id="serve-left">🏐 SACANDO</div>
+          <div class="score-display" id="score-left" onclick="addPoint('left')">
+            0
+          </div>
+          <div class="score-actions">
+            <button class="btn-plus" onclick="addPoint('left')">
+              +1 Ponto
+            </button>
+            <button class="btn-minus" onclick="removePoint('left')">-1</button>
+          </div>
+          <div class="rules-box">
+            <div class="rule-row">
+              <span>Tempos (Máx 2):</span>
+              <div class="dots" id="timeouts-left"></div>
+              <button onclick="useTimeout('left')" id="btn-to-left">
+                Pedir Tempo
+              </button>
+            </div>
+            <div class="rule-row">
+              <span>Substituições (Máx 6):</span>
+              <strong id="subs-left">0 / 6</strong>
+              <button onclick="useSub('left')" id="btn-sub-left">+ Sub</button>
+            </div>
+            <div class="rule-row">
+              <span>Saque:</span>
+              <button onclick="setServe('left')">Definir Saque</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Painel Central -->
+        <div class="center-panel">
+          <div class="sets-box">
+            <div class="sets-label">SETS</div>
+            <div class="sets-score">
+              <span id="sets-left">0</span>
+              <span class="sets-x">x</span>
+              <span id="sets-right">0</span>
+            </div>
+          </div>
+          <div class="tiebreak-info">Diferença mín: 2 pts</div>
+        </div>
+
+        <!-- Time Direita -->
+        <div class="team-card team-b" id="card-right">
+          <div class="team-header">
+            <input
+              type="text"
+              class="team-name"
+              id="name-right"
+              value="TIME B"
+              onchange="updateName('right', this.value)"
+            />
+          </div>
+          <div class="serve-indicator" id="serve-right"></div>
+          <div
+            class="score-display"
+            id="score-right"
+            onclick="addPoint('right')"
+          >
+            0
+          </div>
+          <div class="score-actions">
+            <button class="btn-plus" onclick="addPoint('right')">
+              +1 Ponto
+            </button>
+            <button class="btn-minus" onclick="removePoint('right')">-1</button>
+          </div>
+          <div class="rules-box">
+            <div class="rule-row">
+              <span>Tempos (Máx 2):</span>
+              <div class="dots" id="timeouts-right"></div>
+              <button onclick="useTimeout('right')" id="btn-to-right">
+                Pedir Tempo
+              </button>
+            </div>
+            <div class="rule-row">
+              <span>Substituições (Máx 6):</span>
+              <strong id="subs-right">0 / 6</strong>
+              <button onclick="useSub('right')" id="btn-sub-right">
+                + Sub
+              </button>
+            </div>
+            <div class="rule-row">
+              <span>Saque:</span>
+              <button onclick="setServe('right')">Definir Saque</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Histórico de Parciais -->
+      <div class="history-panel">
+        <div class="history-title">Parciais dos Sets</div>
+        <table class="sets-table">
+          <thead>
+            <tr>
+              <th>Equipe</th>
+              <th>Set 1</th>
+              <th>Set 2</th>
+              <th>Set 3</th>
+              <th>Set 4</th>
+              <th>Set 5</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      // =======================================================
+      // PASSO 1: CRIAR AS VARIÁVEIS PARA GUARDAR O ESTADO DO JOGO
+      // =======================================================
+      let maxSets = 5; // 5 (melhor de 5) ou 3 (melhor de 3)
+      let setAtual = 1; // Começa no 1º set
+      let ladosInvertidos = false; // false = Time A na esquerda | true = Time B na esquerda
+      let quemSaca = "A"; // Começa com o Time A sacando
+      let fimDeJogo = false; // Fica true quando alguém vence a partida
+      let trocouNoOito = false; // Controla a troca de lado aos 8 pontos no Tie-break
+
+      // Variáveis do Time A
+      let nomeA = "TIME A";
+      let pontosA = 0;
+      let setsA = 0;
+      let temposA = 0;
+      let subsA = 0;
+      let historicoA = []; // Lista para guardar os pontos de cada set fechado
+
+      // Variáveis do Time B
+      let nomeB = "TIME B";
+      let pontosB = 0;
+      let setsB = 0;
+      let temposB = 0;
+      let subsB = 0;
+      let historicoB = [];
+
+      // =======================================================
+      // PASSO 2: FUNÇÃO PARA DESCOBRIR QUAL TIME ESTÁ DE CADA LADO
+      // =======================================================
+      function descobrirTime(lado) {
+        if (lado === "left") {
+          if (ladosInvertidos === false) {
+            return "A";
+          } else {
+            return "B";
+          }
+        } else {
+          if (ladosInvertidos === false) {
+            return "B";
+          } else {
+            return "A";
+          }
+        }
+      }
+
+      // =======================================================
+      // PASSO 3: SOMAR E TIRAR PONTOS + REGRAS DO VÔLEI
+      // =======================================================
+      function addPoint(lado) {
+        // Se o jogo já acabou, não faz nada
+        if (fimDeJogo === true) {
+          return;
+        }
+
+        let time = descobrirTime(lado);
+
+        // Soma 1 ponto e dá o saque para quem fez o ponto (Regra do Rally)
+        if (time === "A") {
+          pontosA = pontosA + 1;
+          quemSaca = "A";
+        } else {
+          pontosB = pontosB + 1;
+          quemSaca = "B";
+        }
+
+        // Regra do Tie-break: no último set, troca de lado quando alguém faz 8 pontos
+        if (setAtual === maxSets && trocouNoOito === false) {
+          if (pontosA === 8 || pontosB === 8) {
+            trocouNoOito = true;
+            ladosInvertidos = !ladosInvertidos; // Inverte verdadeiro/falso
+            mostrarAviso("🔄 Regra do Tie-Break: 8 pontos! Lados invertidos.");
+          }
+        }
+
+        // Define quantos pontos precisa para fechar o set (15 no tie-break, 25 nos outros)
+        let pontosParaGanhar = 25;
+        if (setAtual === maxSets) {
+          pontosParaGanhar = 15;
+        }
+
+        // Verifica se algum time atingiu a meta E abriu 2 pontos de diferença
+        if (pontosA >= pontosParaGanhar && pontosA - pontosB >= 2) {
+          encerrarSet("A");
+        } else if (pontosB >= pontosParaGanhar && pontosB - pontosA >= 2) {
+          encerrarSet("B");
+        }
+
+        // Atualiza os números na tela
+        render();
+      }
+
+      function removePoint(lado) {
+        if (fimDeJogo === true) {
+          return;
+        }
+
+        let time = descobrirTime(lado);
+
+        if (time === "A" && pontosA > 0) {
+          pontosA = pontosA - 1;
+        }
+        if (time === "B" && pontosB > 0) {
+          pontosB = pontosB - 1;
+        }
+
+        render();
+      }
+
+      // =======================================================
+      // PASSO 4: ENCERRAR O SET E VERIFICAR SE O JOGO ACABOU
+      // =======================================================
+      function encerrarSet(vencedor) {
+        // Salva o placar do set no histórico
+        historicoA.push(pontosA);
+        historicoB.push(pontosB);
+
+        // Dá 1 set para o vencedor
+        if (vencedor === "A") {
+          setsA = setsA + 1;
+        } else {
+          setsB = setsB + 1;
+        }
+
+        // Quantos sets precisa para vencer o jogo (3 no melhor de 5, 2 no melhor de 3)
+        let setsParaVencer = 3;
+        if (maxSets === 3) {
+          setsParaVencer = 2;
+        }
+
+        // Verifica se o jogo terminou
+        if (setsA === setsParaVencer) {
+          fimDeJogo = true;
+          mostrarAviso("🏆 FIM DE JOGO! Vitória de " + nomeA + "!");
+          return;
+        }
+        if (setsB === setsParaVencer) {
+          fimDeJogo = true;
+          mostrarAviso("🏆 FIM DE JOGO! Vitória de " + nomeB + "!");
+          return;
+        }
+
+        // Se o jogo não acabou, prepara o próximo set
+        mostrarAviso(
+          "✅ Fim do " + setAtual + "º Set! Lados da quadra invertidos.",
+        );
+        setAtual = setAtual + 1;
+
+        // Zera os contadores para o novo set
+        pontosA = 0;
+        pontosB = 0;
+        temposA = 0;
+        temposB = 0;
+        subsA = 0;
+        subsB = 0;
+
+        // Troca os times de lado
+        ladosInvertidos = !ladosInvertidos;
+      }
+
+      // =======================================================
+      // PASSO 5: BOTÕES DE TEMPO, SUBSTITUIÇÃO, SAQUE E RESET
+      // =======================================================
+      function useTimeout(lado) {
+        if (fimDeJogo === true) return;
+        let time = descobrirTime(lado);
+
+        if (time === "A" && temposA < 2) {
+          temposA = temposA + 1;
+          mostrarAviso("⏱️ Tempo técnico: " + nomeA + " (" + temposA + "/2)");
+        }
+        if (time === "B" && temposB < 2) {
+          temposB = temposB + 1;
+          mostrarAviso("⏱️ Tempo técnico: " + nomeB + " (" + temposB + "/2)");
+        }
+        render();
+      }
+
+      function useSub(lado) {
+        if (fimDeJogo === true) return;
+        let time = descobrirTime(lado);
+
+        if (time === "A" && subsA < 6) {
+          subsA = subsA + 1;
+        }
+        if (time === "B" && subsB < 6) {
+          subsB = subsB + 1;
+        }
+        render();
+      }
+
+      function setServe(lado) {
+        quemSaca = descobrirTime(lado);
+        render();
+      }
+
+      function swapSides() {
+        ladosInvertidos = !ladosInvertidos;
+        render();
+      }
+
+      function updateName(lado, novoNome) {
+        let time = descobrirTime(lado);
+        if (time === "A") {
+          nomeA = novoNome || "TIME A";
+        } else {
+          nomeB = novoNome || "TIME B";
+        }
+        render();
+      }
+
+      function changeFormat() {
+        let caixaSelect = document.getElementById("match-format");
+        maxSets = Number(caixaSelect.value);
+        resetMatch();
+      }
+
+      function resetMatch() {
+        setAtual = 1;
+        ladosInvertidos = false;
+        quemSaca = "A";
+        fimDeJogo = false;
+        trocouNoOito = false;
+
+        pontosA = 0;
+        setsA = 0;
+        temposA = 0;
+        subsA = 0;
+        historicoA = [];
+        pontosB = 0;
+        setsB = 0;
+        temposB = 0;
+        subsB = 0;
+        historicoB = [];
+
+        document.getElementById("rule-banner").style.display = "none";
+        render();
+      }
+
+      function mostrarAviso(texto) {
+        let banner = document.getElementById("rule-banner");
+        banner.textContent = texto;
+        banner.style.display = "block";
+      }
+
+      // =======================================================
+      // PASSO 6: ATUALIZAR TUDO O QUE APARECE NA TELA (HTML)
+      // =======================================================
+      function render() {
+        // 1. Atualiza o texto do Set no topo
+        if (setAtual === maxSets) {
+          document.getElementById("set-indicator").textContent =
+            setAtual + "º SET - TIE-BREAK (15 PTS)";
+        } else {
+          document.getElementById("set-indicator").textContent =
+            setAtual + "º SET (25 PTS)";
+        }
+
+        // 2. Atualiza os dois lados da quadra
+        atualizarLado("left");
+        atualizarLado("right");
+
+        // 3. Atualiza alerta de Set Point / Match Point
+        atualizarAlerta();
+
+        // 4. Atualiza a tabela de histórico lá embaixo
+        atualizarTabela();
+      }
+
+      function atualizarLado(lado) {
+        let time = descobrirTime(lado);
+        let cartao = document.getElementById("card-" + lado);
+
+        // Pega os dados do time que está neste lado
+        let nome = nomeB;
+        let pontos = pontosB;
+        let sets = setsB;
+        let tempos = temposB;
+        let subs = subsB;
+        let classeCor = "team-b";
+
+        if (time === "A") {
+          nome = nomeA;
+          pontos = pontosA;
+          sets = setsA;
+          tempos = temposA;
+          subs = subsA;
+          classeCor = "team-a";
+        }
+
+        // Destaca a borda dourada se este time estiver sacando
+        if (quemSaca === time) {
+          cartao.className = "team-card " + classeCor + " serving";
+          document.getElementById("serve-" + lado).textContent = "🏐 SACANDO";
+        } else {
+          cartao.className = "team-card " + classeCor;
+          document.getElementById("serve-" + lado).textContent = "";
+        }
+
+        // Preenche textos e números na tela
+        document.getElementById("name-" + lado).value = nome;
+        document.getElementById("score-" + lado).textContent = pontos;
+        document.getElementById("sets-" + lado).textContent = sets;
+        document.getElementById("subs-" + lado).textContent = subs + " / 6";
+
+        // Desativa os botões se atingir o limite ou o jogo acabar
+        document.getElementById("btn-to-" + lado).disabled =
+          tempos >= 2 || fimDeJogo;
+        document.getElementById("btn-sub-" + lado).disabled =
+          subs >= 6 || fimDeJogo;
+
+        // Desenha as 2 bolinhas verdes de pedido de tempo
+        let caixaBolinhas = document.getElementById("timeouts-" + lado);
+        caixaBolinhas.innerHTML = "";
+        for (let i = 0; i < 2; i = i + 1) {
+          if (i < tempos) {
+            caixaBolinhas.innerHTML += '<span class="dot used"></span>';
+          } else {
+            caixaBolinhas.innerHTML += '<span class="dot"></span>';
+          }
+        }
+      }
+
+      function atualizarAlerta() {
+        let badge = document.getElementById("alert-badge");
+        let meta = setAtual === maxSets ? 15 : 25;
+        let setsWin = maxSets === 3 ? 2 : 3;
+
+        if (fimDeJogo === true) {
+          badge.style.display = "inline-block";
+          badge.textContent = "PARTIDA ENCERRADA";
+          return;
+        }
+
+        if (pontosA >= meta - 1 && pontosA - pontosB >= 1) {
+          badge.style.display = "inline-block";
+          if (setsA + 1 === setsWin)
+            badge.textContent = "MATCH POINT - " + nomeA;
+          else badge.textContent = "SET POINT - " + nomeA;
+        } else if (pontosB >= meta - 1 && pontosB - pontosA >= 1) {
+          badge.style.display = "inline-block";
+          if (setsB + 1 === setsWin)
+            badge.textContent = "MATCH POINT - " + nomeB;
+          else badge.textContent = "SET POINT - " + nomeB;
+        } else {
+          badge.style.display = "none";
+        }
+      }
+
+      function atualizarTabela() {
+        let linhaA = "<td>" + nomeA + "</td>";
+        let linhaB = "<td>" + nomeB + "</td>";
+
+        for (let i = 0; i < 5; i = i + 1) {
+          if (i < historicoA.length) {
+            linhaA += "<td>" + historicoA[i] + "</td>";
+            linhaB += "<td>" + historicoB[i] + "</td>";
+          } else if (i + 1 === setAtual && fimDeJogo === false && i < maxSets) {
+            linhaA += "<td>" + pontosA + "*</td>";
+            linhaB += "<td>" + pontosB + "*</td>";
+          } else {
+            linhaA += "<td>-</td>";
+            linhaB += "<td>-</td>";
+          }
+        }
+
+        document.getElementById("history-body").innerHTML =
+          "<tr>" + linhaA + "</tr><tr>" + linhaB + "</tr>";
+      }
+
+      // Chama o render() pela primeira vez para iniciar o placar na tela
+    </script>
+  </body>
+</html>
